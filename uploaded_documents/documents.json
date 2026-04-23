@@ -1,0 +1,29 @@
+[
+  {
+    "id": "20251120222432",
+    "name": "NLP.txt",
+    "type": "TXT",
+    "size": 1670,
+    "upload_date": "2025-11-20T22:24:32.487604",
+    "status": "processed",
+    "chunks": 2
+  },
+  {
+    "id": "20251120231054",
+    "name": "NLP.txt",
+    "type": "TXT",
+    "size": 1670,
+    "upload_date": "2025-11-20T23:10:54.626684",
+    "status": "processed",
+    "chunks": 2
+  },
+  {
+    "id": "20251120235754",
+    "name": "Preprocessing Techniques in NLP.txt",
+    "type": "TXT",
+    "size": 3738,
+    "upload_date": "2025-11-20T23:57:54.460713",
+    "status": "processed",
+    "chunks": 5
+  }
+]

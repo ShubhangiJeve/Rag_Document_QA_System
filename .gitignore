@@ -1,0 +1,29 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environments
+.env
+venv/
+env/
+ENV/
+.venv/
+.env/
+
+# Data and Storage
+chroma_db/
+uploaded_documents/*
+!uploaded_documents/documents.json
+local_models/
+
+# Frontend
+node_modules/
+frontend_react/node_modules/
+frontend_react/dist/
+dist/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+desktop.ini

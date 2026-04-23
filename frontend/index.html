@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG Document QA System</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        input, button, textarea {
+            padding: 10px;
+            margin: 5px;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .success {
+            background-color: #dff0d8;
+            color: #3c763d;
+        }
+        .error {
+            background-color: #f2dede;
+            color: #a94442;
+        }
+        .info {
+            background-color: #d9edf7;
+            color: #31708f;
+        }
+        #answer {
+            background-color: #f9f9f9;
+            padding: 15px;
+            border-left: 4px solid #4CAF50;
+        }
+        .source-doc {
+            background-color: #f0f0f0;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📚 RAG Document QA System</h1>
+        
+        <div class="section">
+            <h2>Upload Document</h2>
+            <input type="file" id="documentFile" accept=".pdf,.txt">
+            <button id="processBtn" onclick="processDocument()">Process Document</button>
+            <div id="processStatus"></div>
+        </div>
+        
+        <div class="section">
+            <h2>Ask Questions</h2>
+            <textarea id="questionInput" placeholder="Enter your question here..." rows="3" style="width: 100%;"></textarea>
+            <button id="askBtn" onclick="askQuestion()" disabled>Get Answer</button>
+            <div id="questionStatus"></div>
+            <div id="answer"></div>
+        </div>
+        
+        <div class="section">
+            <h2>About</h2>
+            <p>This RAG (Retrieval-Augmented Generation) system uses:</p>
+            <ul>
+                <li><strong>Google Gemini AI</strong> for language understanding</li>
+                <li><strong>ChromaDB</strong> for vector storage and retrieval</li>
+                <li><strong>FastAPI</strong> for the web interface</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        let documentProcessed = false;
+        
+        // Check status on page load
+        window.onload = function() {
+            checkStatus();
+        };
+        
+        async function checkStatus() {
+            try {
+                const response = await fetch('/status/');
+                const status = await response.json();
+                documentProcessed = status.document_processed;
+                if (documentProcessed) {
+                    document.getElementById('askBtn').disabled = false;
+                    showStatus('processStatus', 'Document is already processed and ready for questions.', 'success');
+                }
+            } catch (error) {
+                console.error('Error checking status:', error);
+            }
+        }
+        
+        async function processDocument() {
+            const fileInput = document.getElementById('documentFile');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                showStatus('processStatus', 'Please select a file first.', 'error');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            showStatus('processStatus', 'Processing document...', 'info');
+            document.getElementById('processBtn').disabled = true;
+            
+            try {
+                const response = await fetch('/process-document/', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    showStatus('processStatus', `${result.message} Created ${result.num_chunks} chunks.`, 'success');
+                    documentProcessed = true;
+                    document.getElementById('askBtn').disabled = false;
+                } else {
+                    const error = await response.json();
+                    showStatus('processStatus', `Error: ${error.detail}`, 'error');
+                }
+            } catch (error) {
+                showStatus('processStatus', `Error: ${error.message}`, 'error');
+            } finally {
+                document.getElementById('processBtn').disabled = false;
+            }
+        }
+        
+        async function askQuestion() {
+            const question = document.getElementById('questionInput').value.trim();
+            
+            if (!question) {
+                showStatus('questionStatus', 'Please enter a question.', 'error');
+                return;
+            }
+            
+            if (!documentProcessed) {
+                showStatus('questionStatus', 'Please process a document first.', 'error');
+                return;
+            }
+            
+            showStatus('questionStatus', 'Generating answer...', 'info');
+            document.getElementById('askBtn').disabled = true;
+            
+            try {
+                const response = await fetch('/ask-question/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ question: question })
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    document.getElementById('questionStatus').innerHTML = '';
+                    displayAnswer(result);
+                } else {
+                    const error = await response.json();
+                    showStatus('questionStatus', `Error: ${error.detail}`, 'error');
+                }
+            } catch (error) {
+                showStatus('questionStatus', `Error: ${error.message}`, 'error');
+            } finally {
+                document.getElementById('askBtn').disabled = false;
+            }
+        }
+        
+        function displayAnswer(result) {
+            let answerHtml = `<div id="answer"><strong>Answer:</strong> ${result.answer}</div>`;
+            
+            if (result.source_documents && result.source_documents.length > 0) {
+                answerHtml += '<div><strong>Source Context:</strong>';
+                result.source_documents.forEach((doc, index) => {
+                    answerHtml += `<div class="source-doc"><strong>Source ${index + 1}:</strong><br>${doc}</div>`;
+                });
+                answerHtml += '</div>';
+            }
+            
+            document.getElementById('answer').innerHTML = answerHtml;
+        }
+        
+        function showStatus(elementId, message, type) {
+            const element = document.getElementById(elementId);
+            element.innerHTML = message;
+            element.className = 'status ' + type;
+        }
+    </script>
+</body>
+</html>
